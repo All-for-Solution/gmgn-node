@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const express = require("express");
-const { NODE_SECRET, PORT, GMGN_WINDOWS } = require("./config");
+const { NODE_SECRET, PORT } = require("./config");
 const { NodeError, closeBrowser, getSession, sessionStatus } = require("./browser");
 const { fetchGmgn } = require("./gmgn");
 const { log } = require("./log");
@@ -21,7 +21,6 @@ function requireSecret(req, res, next) {
     return;
   }
   if (!secretMatches(req.get("secret-key"))) {
-    log(`rejected ${req.method} ${req.path}`);
     res.status(401).json({ ok: false, error: "invalid_secret", message: "Invalid secret key." });
     return;
   }
@@ -35,7 +34,6 @@ app.get("/health", (_req, res) => {
 app.get("/v1/session", requireSecret, async (_req, res) => {
   try {
     const status = await sessionStatus();
-    log(`session loggedIn=${status.loggedIn} windows=${status.windows}`);
     res.json(status);
   } catch (err) {
     const status = err.status || 503;
@@ -59,7 +57,6 @@ app.post("/v1/gmgn", requireSecret, async (req, res) => {
 });
 
 const server = app.listen(PORT, () => {
-  log(`listening on ${PORT} windows=${GMGN_WINDOWS}`);
   getSession().catch((err) => {
     log(`session failed ${err.message}`);
   });

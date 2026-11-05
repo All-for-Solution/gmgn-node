@@ -1,6 +1,5 @@
 const { REQUEST_GAP_MS } = require("./config");
 const { NodeError, getSession, resetSession } = require("./browser");
-const { log } = require("./log");
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -105,7 +104,6 @@ async function fetchGmgn(request) {
   const query = Array.isArray(request?.query) ? request.query : [];
   const payload = request?.body == null ? "" : JSON.stringify(request.body);
 
-  const started = Date.now();
   let lastError = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     if (Date.now() < cooledUntil) {
@@ -113,7 +111,6 @@ async function fetchGmgn(request) {
     }
     const session = await getSession();
     const lane = claimLane(session);
-    const windowNo = lanesFor(session).indexOf(lane) + 1;
     const result = await schedule(lane, async () => {
       if (attempt > 0) await sleep(REQUEST_GAP_MS);
       return evaluateFetch(lane.page, buildUrl(session, path, query), {
@@ -128,13 +125,11 @@ async function fetchGmgn(request) {
       /just a moment|attention required/i.test(result.text.slice(0, 400));
 
     if (result.status === 429) {
-      const wait = rateLimitWait();
-      log(`${method} ${path} window=${windowNo} rate limited, cooling ${wait}ms`);
+      rateLimitWait();
       throw new NodeError("GMGN rate limited the request.", 429, "rate_limited");
     }
     if (blocked) {
       lastError = new NodeError("Cloudflare blocked the GMGN request.", 503, "cloudflare_blocked");
-      log(`${method} ${path} window=${windowNo} cloudflare blocked, retry ${attempt + 1}`);
       await resetSession();
       await sleep(1500);
       continue;
@@ -144,16 +139,12 @@ async function fetchGmgn(request) {
     try {
       body = JSON.parse(result.text);
     } catch (_) {
-      log(`${method} ${path} window=${windowNo} non-json status=${result.status} ${Date.now() - started}ms`);
       throw new NodeError("GMGN returned a non-JSON response.", 502, "invalid_json");
     }
-    const code = body && typeof body === "object" && body.code != null ? body.code : "-";
-    log(`${method} ${path} window=${windowNo} -> ${result.status} code=${code} ${Date.now() - started}ms`);
     rateStrikes = 0;
     cooledUntil = 0;
     return { status: result.status, body };
   }
-  log(`${method} ${path} failed ${lastError?.code || "gmgn_error"} ${Date.now() - started}ms`);
   throw lastError || new NodeError("GMGN request failed.", 502, "gmgn_error");
 }
 
