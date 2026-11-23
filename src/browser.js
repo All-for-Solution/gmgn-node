@@ -157,7 +157,7 @@ async function openSession() {
     page.setDefaultTimeout(30000);
   }
   await Promise.all(
-    pages.map((page) => page.goto("https://gmgn.ai/?chain=sol", { waitUntil: "domcontentloaded" })),
+    pages.map((page) => page.goto("https://gmgn.ai/portfolio?chain=bsc", { waitUntil: "domcontentloaded" })),
   );
   const states = await Promise.all(pages.map((page) => waitForGmgn(page)));
   const state = states[0];
