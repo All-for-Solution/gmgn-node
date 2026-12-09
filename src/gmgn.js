@@ -60,7 +60,7 @@ function apiQuery(session) {
 }
 
 function allowedPath(path) {
-  return path === "/api" || path.startsWith("/api/") || path.startsWith("/vas/") || path.startsWith("/mrwapi/");
+  return path === "/api" || path.startsWith("/api/") || path.startsWith("/vas/") || path.startsWith("/mrwapi/") || path.startsWith("/pf/");
 }
 
 async function evaluateFetch(page, url, options) {
@@ -99,7 +99,7 @@ async function fetchGmgn(request) {
   }
   const path = String(request?.path || "");
   if (!path.startsWith("/") || path.includes("://") || !allowedPath(path)) {
-    throw new NodeError("path must be a GMGN /api, /vas, or /mrwapi path.", 400, "bad_request");
+    throw new NodeError("path must be a GMGN /api, /vas, /mrwapi, or /pf path.", 400, "bad_request");
   }
   const query = Array.isArray(request?.query) ? request.query : [];
   const payload = request?.body == null ? "" : JSON.stringify(request.body);
